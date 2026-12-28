@@ -141,7 +141,7 @@ export const PROVIDER_CATALOG: ProviderCatalogEntry[] = [
     ],
     models: [
       {
-        modelName: "claude-3-5-haiku",
+        modelName: "claude-3-5-haiku-latest",
         friendlyName: "Fast Helper",
         plainSummary: "Quick, polite, and affordable for chat and short code edits.",
         bestFor: "Fast chat, rewriting & quick summaries",
@@ -151,7 +151,7 @@ export const PROVIDER_CATALOG: ProviderCatalogEntry[] = [
         plans: ["starter", "pro"],
       },
       {
-        modelName: "claude-sonnet-4",
+        modelName: "claude-sonnet-4-20250514",
         friendlyName: "Coder Favorite",
         plainSummary: "Top choice for clean code refactors, UI building, and clear explanations.",
         bestFor: "Coding, API design & security reviews",
@@ -162,7 +162,7 @@ export const PROVIDER_CATALOG: ProviderCatalogEntry[] = [
         beginnerPick: true,
       },
       {
-        modelName: "claude-opus-4",
+        modelName: "claude-opus-4-20250514",
         friendlyName: "Deep Analyst",
         plainSummary: "Slowest and costliest, reserved for hard architecture or tricky audits.",
         bestFor: "Architecture, deep analysis & tough bugs",

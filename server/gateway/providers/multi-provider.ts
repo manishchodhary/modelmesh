@@ -90,14 +90,27 @@ export async function generateWithUserKey(params: {
       });
 
       if (!response.ok) {
-        const msg =
-          response.status === 401
-            ? "Anthropic rejected your API key. Check it and try again."
-            : `Anthropic returned HTTP ${response.status}.`;
+        if (response.status === 401 || response.status === 403) {
+          throw new GatewayError(
+            401,
+            "INVALID_PROVIDER_KEY",
+            "Anthropic rejected your API key. Check it and try again.",
+          );
+        }
+        let detail = `Anthropic returned HTTP ${response.status}.`;
+        try {
+          const errJson = (await response.json()) as {
+            error?: { message?: string };
+          };
+          if (errJson?.error?.message) {
+            detail = errJson.error.message;
+          }
+        } catch {
+        }
         throw new GatewayError(
-          response.status === 401 ? 401 : 502,
-          response.status === 401 ? "INVALID_PROVIDER_KEY" : "PROVIDER_ERROR",
-          msg,
+          response.status === 400 ? 400 : 502,
+          "PROVIDER_ERROR",
+          detail,
         );
       }
 
