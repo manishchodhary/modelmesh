@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  name          String
+  passwordHash  String
+  createdAt     DateTime       @default(now())
+  refreshTokens RefreshToken[]
+  apiKeys       UserApiKey[]
+  models        UserModel[]
+  chatThreads   ChatThread[]
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid())
+  userId       String
+  familyId     String
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+model UserApiKey {
+  id            String   @id @default(uuid())
+  userId        String
+  provider      String
+  encryptedKey  String
+  iv            String
+  authTag       String
+  maskedPreview String
+  label         String   @default("Personal key")
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+  @@index([userId])
+}
+
+model UserModel {
+  id            String   @id @default(uuid())
+  userId        String
+  provider      String
+  modelName     String
+  fallbackModel String   @default("")
+  bestFor       String   @default("General tasks")
+  speedCostNote String   @default("Standard tier")
+  endpointNote  String   @default("")
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider, modelName])
+  @@index([userId])
+}
+
+model ChatThread {
+  id        String        @id @default(uuid())
+  userId    String
+  title     String
+  model     String
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  ChatMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model ChatMessage {
+  id           String     @id @default(uuid())
+  threadId     String
+  role         String
+  content      String
+  provider     String?
+  usedFallback Boolean?
+  durationMs   Int?
+  errorCode    String?
+  inputTokens  Int?
+  outputTokens Int?
+  isHandoff    Boolean?
+  traceId      String?
+  createdAt    DateTime   @default(now())
+  thread       ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
+}

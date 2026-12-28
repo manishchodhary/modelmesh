@@ -1,0 +1,6 @@
+{
+  "name": "ModelMesh",
+  "description": "AI gateway console for testing multi-provider routing, retry backoff, circuit breakers, and automatic fallback across OpenAI and Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
