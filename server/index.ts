@@ -120,7 +120,7 @@ function buildModelsList(): ModelConfigEntry[] {
 
 async function buildStatusPayload(userId?: string): Promise<GatewayStatusResponse> {
   const userKeys = userId ? await listUserApiKeys(userId) : [];
-  const breakers = listCircuitBreakers()
+  const breakers = listCircuitBreakers(userId)
     .map((breaker) => {
       const providerName = breaker.getSnapshot(false).provider;
       const userHasKey = userKeys.some(
@@ -265,6 +265,7 @@ function enforceFreeTierQuota(userId: string): void {
 async function resolveApiKeyForProvider(
   userId: string,
   provider: SupportedProviderId,
+  consumeQuota = true,
 ): Promise<{ apiKey: string; source: "user" | "env" }> {
   const userKey = await getDecryptedUserApiKey(userId, provider);
   if (userKey.key) {
@@ -279,7 +280,9 @@ async function resolveApiKeyForProvider(
   }
 
   if (provider === "gemini" && process.env.GEMINI_API_KEY?.trim()) {
-    enforceFreeTierQuota(userId);
+    if (consumeQuota) {
+      enforceFreeTierQuota(userId);
+    }
     return { apiKey: process.env.GEMINI_API_KEY.trim(), source: "env" };
   }
 
@@ -470,10 +473,12 @@ async function handleChatRequest(
             );
           }
         },
+        (error) =>
+          !(error instanceof GatewayError) || error.statusCode >= 500,
       );
 
     if (hasBreaker) {
-      const breaker = getCircuitBreaker(targetProvider as ProviderName);
+      const breaker = getCircuitBreaker(targetProvider as ProviderName, userId);
       const preState = breaker.getState();
       pushStep(
         "circuit_check",
@@ -527,7 +532,11 @@ async function handleChatRequest(
       const fallbackResolved = await resolveModelTarget(userId, fallbackModel);
 
       try {
-        await resolveApiKeyForProvider(userId, fallbackResolved.provider);
+        await resolveApiKeyForProvider(
+          userId,
+          fallbackResolved.provider,
+          false,
+        );
       } catch {
 
         throw error;
@@ -798,7 +807,7 @@ async function startServer() {
     validateRequest({ params: breakerProviderParamsSchema }),
     apiHandler(async (req, res) => {
       const { provider } = req.params as z.infer<typeof breakerProviderParamsSchema>;
-      const breaker = getCircuitBreaker(provider);
+      const breaker = getCircuitBreaker(provider, req.user!.id);
       breaker.reset();
       res.json(await buildStatusPayload(req.user!.id));
     }),
@@ -810,7 +819,7 @@ async function startServer() {
     validateRequest({ params: breakerProviderParamsSchema }),
     apiHandler(async (req, res) => {
       const { provider } = req.params as z.infer<typeof breakerProviderParamsSchema>;
-      const breaker = getCircuitBreaker(provider);
+      const breaker = getCircuitBreaker(provider, req.user!.id);
       breaker.trip("Manually tripped from Resilience console");
       res.json(await buildStatusPayload(req.user!.id));
     }),

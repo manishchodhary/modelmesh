@@ -601,7 +601,12 @@ export async function addUserModel(
           modelName: cleanName,
         },
       },
-      update: {},
+      update: {
+        fallbackModel: input.fallbackModel.trim(),
+        bestFor: input.bestFor.trim() || "General tasks",
+        speedCostNote: input.speedCostNote.trim() || "Standard tier",
+        endpointNote: input.endpointNote.trim() || "",
+      },
       create: {
         userId,
         provider: input.provider,
@@ -631,6 +636,11 @@ export async function addUserModel(
       m.modelName.toLowerCase() === cleanName.toLowerCase(),
   );
   if (existing) {
+    existing.fallbackModel = input.fallbackModel.trim();
+    existing.bestFor = input.bestFor.trim() || "General tasks";
+    existing.speedCostNote = input.speedCostNote.trim() || "Standard tier";
+    existing.endpointNote = input.endpointNote.trim() || "";
+    persistFallback();
     const { userId: _ignored, ...rest } = existing;
     return rest;
   }

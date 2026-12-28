@@ -9,6 +9,7 @@ export async function withRetry<T>(
   maxAttempts: number,
   delayMs: number,
   onAttemptError?: (attempt: number, error: unknown, nextDelayMs: number | null) => void,
+  shouldRetry: (error: unknown) => boolean = () => true,
 ): Promise<T> {
   let lastError: unknown;
 
@@ -18,7 +19,7 @@ export async function withRetry<T>(
       return result;
     } catch (error) {
       lastError = error;
-      if (attempt === maxAttempts) {
+      if (attempt === maxAttempts || !shouldRetry(error)) {
         onAttemptError?.(attempt, error, null);
         break;
       }

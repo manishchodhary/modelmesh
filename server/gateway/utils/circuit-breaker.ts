@@ -100,6 +100,9 @@ export class CircuitBreaker {
       this.onSuccess();
       return result;
     } catch (error) {
+      if (error instanceof GatewayError && error.statusCode < 500) {
+        throw error;
+      }
       const message = error instanceof Error ? error.message : "Provider request failed";
       this.onFailure(message);
       throw error;
@@ -132,22 +135,30 @@ export class CircuitBreaker {
   }
 }
 
-const breakers = new Map<ProviderName, CircuitBreaker>();
+const breakers = new Map<string, CircuitBreaker>();
 
 export function getCircuitBreaker(
   provider: ProviderName,
+  userId = "global",
   options?: CircuitBreakerOptions,
 ): CircuitBreaker {
-  let breaker = breakers.get(provider);
+  const key = `${userId}:${provider}`;
+  let breaker = breakers.get(key);
   if (!breaker) {
     breaker = new CircuitBreaker(provider, options);
-    breakers.set(provider, breaker);
+    breakers.set(key, breaker);
   }
   return breaker;
 }
 
-export function listCircuitBreakers(): CircuitBreaker[] {
-
-  getCircuitBreaker("gemini");
-  return Array.from(breakers.values());
+export function listCircuitBreakers(userId = "global"): CircuitBreaker[] {
+  getCircuitBreaker("gemini", userId);
+  const prefix = `${userId}:`;
+  const result: CircuitBreaker[] = [];
+  for (const [key, breaker] of breakers.entries()) {
+    if (key.startsWith(prefix)) {
+      result.push(breaker);
+    }
+  }
+  return result;
 }
