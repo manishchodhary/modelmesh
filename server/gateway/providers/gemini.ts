@@ -22,7 +22,6 @@ function getClient(): GoogleGenAI {
   if (!client || cachedKey !== apiKey) {
     client = new GoogleGenAI({
       apiKey,
-      httpOptions: { headers: { "User-Agent": "aistudio-build" } },
     });
     cachedKey = apiKey;
   }
