@@ -5,6 +5,7 @@ const API_BASE_URL = (
     ?.VITE_API_BASE_URL ?? ""
 )
   .trim()
+  .replace(/^["']+|["']+$/g, "")
   .replace(/\/+$/, "");
 
 export function apiUrl(path: string): string {
